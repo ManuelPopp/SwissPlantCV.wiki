@@ -1,5 +1,5 @@
 # General workflow
-We used a custom Python class (see [The Batchrequest class](#The Batchrequest class)) to handle API requests.
+We used a custom Python class (see [The Batchrequest class](#the-batchrequest-class)) to handle API requests.
 
 # Provider-specific modules
 Each identification provider requires different parameters for requests to their APIs. For our analyses, we compared iNaturalist, Flora Incognita, FlorID, and Pl@ntNet. Respective functions to send API requests to these providers can be found in separate Python scripts within [py3/requests](https://github.com/ManuelPopp/SwissPlantCV/blob/main/py3/requests):
