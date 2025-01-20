@@ -12,6 +12,19 @@ Each identification provider requires different parameters for requests to their
 
 Note that as of writing of the study, Flora Incognita did not offer a public API. Thus, our approach was to write the images and some metadata to folders and send them to the Flora Incognita developers. They ran their model and sent back to us some API-response-like JSON strings which we ingested into our database.
 
+We can use our provider-specific modules to manually send a request to a species identification provider:
+```python
+import florid
+
+response = florid.post_image(
+    image_files = "../../example/2963071/14298760/img_5_f.jpg"
+    )
+
+florid.species_ranking(response)
+```
+Note that our working directory must be the ```py3/requests``` folder (or the directory be added to the module search path) to be able to import the module like this. In our example, the first function sends an API request while the second function extracts information into a standardised format. Such a format is required so we can combine responses from multiple providers in a database.
+For Pl@ntNet, note that we hard-coded the project used, since our study was focussed on Switzerland. Sending requests with project ```"k-middle-europe"``` will provide poor results for plants observed in other parts of the world. Setting ```PROJECT = "all"``` will make the API try to automatically find and use the most relevant flora.
+
 # The Batchrequest class
 The current version of the Batchrequest class is defined in [py3/requests/batchrequest_v201.py](https://github.com/ManuelPopp/SwissPlantCV/blob/main/py3/requests/batchrequest_v201.py). This class sends batches of API requests by calling functions from [Provider-specific modules](#provider-specific-modules). It uses hard-coded lists of identification provider names, as well as information on providers that accept requests containing multiple images for identification.
 
@@ -30,7 +43,7 @@ temp_dir = tempfile.gettempdir()
 
 It is required to provide the directory where the image data is stored. We included an examplary subset of the whole data set in the [/example](https://github.com/ManuelPopp/SwissPlantCV/blob/main/example) folder of this repository. When instantiating the a Batchrequest object, we also pass the lists of identification providers to which we send identification requests (when calling the entire script, hard-coded lists are used.)
 
-```
+```python
 IMGDIR = "../../example"
 batch = BR(
     img_dir = IMGDIR, out_dir = temp_dir, single = ["florid"], multi = ["florid"]
@@ -42,7 +55,7 @@ We also listed it for multi-image requests.
 The class sends requests for sets of images related to a releve (= sampling plot), which requires the pickled metadata stored with the image dataset.
 
 We can add the releve where the example images were taken by running:
-```
+```python
 batch.add_releves(["L230509A"])
 ```
 The Batchrequest uses a pickled dictionary containing metadata for the sampling locations. Usually, we would add a list of releves whose expected combined number of requests is within the (daily) limits of the most restrictive identification provider. If a quota is surpassed, the Batchrequest class will pause and sleep until the quota is renewed. This may come with some issues, especially when the internet connection is lost, authentication tokens expire, or similar. The Batchrequest class therefore stores all pending requests. They can be viewed by running
