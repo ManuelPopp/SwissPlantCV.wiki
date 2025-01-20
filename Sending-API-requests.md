@@ -13,4 +13,79 @@ Each identification provider requires different parameters for requests to their
 Note that as of writing of the study, Flora Incognita did not offer a public API. Thus, our approach was to write the images and some metadata to folders and send them to the Flora Incognita developers. They ran their model and sent back to us some API-response-like JSON strings which we ingested into our database.
 
 # The Batchrequest class
-The current version of the Batchrequest class is defined in [py3/requests/batchrequest_v201.py](https://github.com/ManuelPopp/SwissPlantCV/blob/main/py3/requests/batchrequest_v201.py)
+The current version of the Batchrequest class is defined in [py3/requests/batchrequest_v201.py](https://github.com/ManuelPopp/SwissPlantCV/blob/main/py3/requests/batchrequest_v201.py). This class sends batches of API requests by calling functions from [Provider-specific modules](#provider-specific-modules). It uses hard-coded lists of identification provider names, as well as information on providers that accept requests containing multiple images for identification.
+
+The script that defines the Batchrequest class was used to also implement the workflow around this class, using additional input arguments when calling the script. However, it can also be imported and used from within other scripts:
+```python
+from batchrequest_v201 import Batchrequest as BR
+```
+
+Note that batchrequest_v201.py imports modules that implement functions for requests to multiple identification providers. Some of these require authentication. In our automated workflow, we stored encrypted authentication credentials within a higher directory. If such a directory and valid credentials are not found, the respective modules will request user input and ask for an authentication token. In general, authentication credentials must be obtained from the respective API owner directly. If you do not own such credentials, you can remove the respective identification providers from the imports and from the list of identification providers. Alternatively to removing the imports, you can simply hit ENTER when prompted for credentials.
+
+Now, we can set up a temporary directory to redirect logs etc.
+```
+import tempfile
+temp_dir = tempfile.gettempdir()
+```
+
+It is required to provide the directory where the image data is stored. We included an examplary subset of the whole data set in the [/example](https://github.com/ManuelPopp/SwissPlantCV/blob/main/example) folder of this repository. When instantiating the a Batchrequest object, we also pass the lists of identification providers to which we send identification requests (when calling the entire script, hard-coded lists are used.)
+
+```
+IMGDIR = "../../example"
+batch = BR(
+    img_dir = IMGDIR, out_dir = temp_dir, single = ["florid"], multi = ["florid"]
+    )
+```
+Here, se set the image data directory to our example data set, and directed the output to our temporary directory. We selected only the FlorID identification provider, since it is the only one which (as of Jan 2025) has a publicly accessible API that does not require a subscription and/or token.
+We also listed it for multi-image requests.
+
+The class sends requests for sets of images related to a releve (= sampling plot), which requires the pickled metadata stored with the image dataset.
+
+We can add the releve where the example images were taken by running:
+```
+batch.add_releves(["L230509A"])
+```
+The Batchrequest uses a pickled dictionary containing metadata for the sampling locations. Usually, we would add a list of releves whose expected combined number of requests is within the (daily) limits of the most restrictive identification provider. If a quota is surpassed, the Batchrequest class will pause and sleep until the quota is renewed. This may come with some issues, especially when the internet connection is lost, authentication tokens expire, or similar. The Batchrequest class therefore stores all pending requests. They can be viewed by running
+```python
+batch.pending
+```
+If the requests are sent with the checkpoint option enabled, the Batchrequest class will save copies of itself in regular intervals. This way, if it runs into an issue, the requests can be continued by loading the Batchrequest instance. Requests are started (in this case without saving checkpoints) by running:
+```python
+batch.run_batch(checkpoints = False)
+```
+
+Instead of running a request for all the images of a sampling site, we can also manually call the functions the Batchrequest uses to send single or multi-image requests:
+```python
+# A single image request, explicitly providing a specific image file path.
+batch.single_image_request(
+    cv_model = "florid",
+    image_path = "../../example/2963071/14298760/img_0_i.jpg",
+    coordinates = (47.37300973192605, 8.47962571496833),
+    date = "2023-05-09",
+    organ = "i",
+    releve_name = "L230509A",
+    releve_id = 2963071,
+    observation_id = 14298760,
+    true_taxon_id = 0
+    )
+
+# Some example for multi-image request using the images of a releve
+f_meta = "/path/to/dataset/META.pickle"
+with open(f_meta, "rb") as f:
+    metadata = pk.load(f)
+
+imgs = ["../../example/" + f for f in metadata[14298760]["file_locations"]]
+
+batch.multi_image_request(
+    cv_model = "florid",
+    image_paths = imgs,
+    coordinates = (47.37300973192605, 8.47962571496833),
+    date = "2023-05-09",
+    organs = ['i', 'i', 'v', 's', 'i', 'f'],
+    releve_name = "L230509A",
+    releve_id = 2963071,
+    observation_id = 14298760,
+    true_taxon_id = 0
+    )
+```
+Parameters such as date, coordinates, and organ provide additional information. These information are used by some providers, but not by others. The true taxon ID (corresponding to an ID within our taxonomic backbone) is passed to the method and appended to the response. The Batchrequest class combines input parameters, the full API response, as well as species suggestions extracted from the API response and stores the result in a dictionary. After finishing all pending requests, we used the ```.to_df()``` method of the Batchrequest class to convert the dictionary into a ```pandas.DataFrame```. This can easily be exported to .csv or Excel.
