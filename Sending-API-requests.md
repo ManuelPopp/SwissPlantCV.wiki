@@ -25,6 +25,15 @@ florid.species_ranking(response)
 Note that our working directory must be the ```py3/requests``` folder (or the directory be added to the module search path) to be able to import the module like this. In our example, the first function sends an API request while the second function extracts information into a standardised format. Such a format is required so we can combine responses from multiple providers in a database.
 For Pl@ntNet, note that we hard-coded the project used, since our study was focussed on Switzerland. Sending requests with project ```"k-middle-europe"``` will provide poor results for plants observed in other parts of the world. Setting ```PROJECT = "all"``` will make the API try to automatically find and use the most relevant flora.
 
+# API endpoints
+**The following information was last checked on 2025-01-21. Things might have changed since then.**
+
+FlorID was pulled from GitLab and run as a local server, but the scripts also function with the [FlorID API](https://docs.infoflora.ch/api/florid-v1) (or the [WSL version](https://speciesid.wsl.ch/florid)). This, however, requires images to be base64 encoded. FlorID takes up to five images, along with `"lat"`, `"lon"`, and `"date"`, as well as additional parameters `"num_taxon_ids"` (number of best matches to return) and `"req_taxon_ids"` (the ID of a taxon for which the probability should be returned regardless of whether it is within the top N suggestions).
+
+For iNaturalist, we used the `/score_image` endpoint. By default, the iNaturalist Vision API is hidden. It requires registration and approval of a project by iNaturalist. Access and API keys are only provided to approved project owners. Moreover, there are several plans, of which only the most basic one (very limited number of API requests) is free of charge. Note that several APIs exist for iNaturalist. Other iNaturalist APIs than the vision API are not for identifying species but for other purposes related to the iNaturalist platform. Payload comprised a single image, as well as `"lat"` and `"lng"` coordinates.
+
+For Pl@ntNet, we used `https://my-api.plantnet.org/v2/identify/k-middle-europe/type=kt&api-key=<API KEY>`. Payload comprised one or multiple images along with depicted plant parts ("flower", "leaf", "fruit", "bark", or "auto"). Project type was set to "kt" (see [entry on new floras](https://my.plantnet.org/doc/newfloras) and the general [Pl@ntNet API documentation](https://my.plantnet.org/doc/openapi)).
+
 # The Batchrequest class
 The current version of the Batchrequest class is defined in [py3/requests/batchrequest_v201.py](https://github.com/ManuelPopp/SwissPlantCV/blob/main/py3/requests/batchrequest_v201.py). This class sends batches of API requests by calling functions from [Provider-specific modules](#provider-specific-modules). It uses hard-coded lists of identification provider names, as well as information on providers that accept requests containing multiple images for identification.
 
