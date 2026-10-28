@@ -1,1 +1,3 @@
 The data used for the related study can be found on EnviDat under the DOI [10.16904/envidat.578](https://www.doi.org/10.16904/envidat.578). This repository contains information on the observations that have been independently reviewed by human experts based on the image data: [/main/dat/ConfirmedObs.csv](https://github.com/ManuelPopp/SwissPlantCV/blob/main/dat/ConfirmedObs.csv). Metadata on all image files is contained in the archive downloadable on EnviDat.
+
+If you are using the image data, please preserve attribution and licence, and cite the [publication](https://doi.org/10.1016/j.ecoinf.2025.103316) and [dataset](https://www.doi.org/10.16904/envidat.578).
